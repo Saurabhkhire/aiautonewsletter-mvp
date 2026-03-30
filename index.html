@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frontier Tower — Newsletter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/config.js" onerror="window.FT_CONFIG={hasKey:false,serverMode:false}"></script>
+  <style>
+    .tab-active   { border-bottom:2px solid #111827; color:#111827; font-weight:600; }
+    .tab-inactive { border-bottom:2px solid transparent; color:#6b7280; }
+    .card-enter   { animation:fadeUp .15s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+    .spinner { border:3px solid #e5e7eb; border-top-color:#111827; border-radius:50%; width:18px; height:18px; animation:spin .7s linear infinite; display:inline-block; vertical-align:middle; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .input { width:100%; border:1px solid #d1d5db; border-radius:6px; padding:8px 12px; font-size:13px; outline:none; background:#fff; }
+    .input:focus { box-shadow:0 0 0 2px #4b5563; border-color:#4b5563; }
+    ::-webkit-scrollbar { width:5px; height:5px; }
+    ::-webkit-scrollbar-thumb { background:#d1d5db; border-radius:3px; }
+    .chip { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:500; border:1px solid #e5e7eb; background:#fff; cursor:pointer; white-space:nowrap; transition:all .15s; color:#374151; user-select:none; }
+    .chip:hover { border-color:#9ca3af; }
+    .chip.active { background:#111827; color:#fff; border-color:#111827; }
+    .gen-chip { display:inline-flex; align-items:center; gap:4px; padding:5px 11px; border-radius:999px; font-size:12px; font-weight:500; border:2px solid transparent; cursor:pointer; white-space:nowrap; transition:all .15s; }
+    .gen-chip.selected { border-color:#111827 !important; box-shadow:0 0 0 1px #111827; }
+    #toast { position:fixed; bottom:24px; right:24px; z-index:200; transition:all .3s; }
+    .toast-inner { background:#111827; color:#fff; padding:10px 18px; border-radius:10px; font-size:13px; font-weight:500; box-shadow:0 4px 20px rgba(0,0,0,.25); display:flex; align-items:center; gap:8px; }
+    /* Newsletter HTML rendering */
+    .nl-body h1 { font-size:1.35rem; font-weight:800; color:#111827; margin:1.5rem 0 .5rem; line-height:1.25; }
+    .nl-body h2 { font-size:1rem; font-weight:700; color:#1f2937; margin:1.75rem 0 .35rem; padding-bottom:.3rem; border-bottom:1px solid #e5e7eb; }
+    .nl-body h3 { font-size:.9rem; font-weight:600; color:#374151; margin:.9rem 0 .25rem; }
+    .nl-body p  { font-size:.875rem; color:#374151; line-height:1.7; margin:.35rem 0; }
+    .nl-body ul { margin:.4rem 0 .65rem .25rem; }
+    .nl-body li { font-size:.875rem; color:#374151; line-height:1.6; display:flex; gap:.5rem; margin:.2rem 0; }
+    .nl-body li span.dot { color:#9ca3af; flex-shrink:0; margin-top:.15rem; }
+    .nl-body hr { border:none; border-top:1px solid #e5e7eb; margin:1.5rem 0; }
+    .nl-body .footer-block { background:#f9fafb; border-radius:8px; padding:14px 16px; margin-top:1rem; }
+    .nl-body .footer-block p { font-size:.8rem; color:#6b7280; }
+    .nl-body .footer-block a { color:#4b5563; text-decoration:underline; }
+    .nl-body a { color:#2563eb; }
+    .nl-body strong { font-weight:600; color:#111827; }
+    /* Vibe Coding digest — view modal only */
+    .vibe-coding-newsletter-banner {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #fde68a 100%);
+      border: 1px solid #fbbf24;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(180, 83, 9, 0.08);
+    }
+    .vibe-coding-newsletter-banner .vc-title { font-size: 1rem; font-weight: 800; color: #78350f; letter-spacing: -0.02em; }
+    .vibe-coding-newsletter-banner .vc-sub { font-size: 0.8rem; color: #92400e; margin-top: 0.35rem; line-height: 1.5; }
+    .vibe-coding-newsletter-banner a { color: #b45309; font-weight: 600; }
+    .nl-body--vibecoding { border-left: 3px solid #f59e0b; padding-left: 1rem; margin-left: -0.25rem; }
+    #stream-output { white-space:pre-wrap; font-family:monospace; font-size:12.5px; line-height:1.65; color:#1f2937; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-800 antialiased">
+
+<!-- ── TOAST ──────────────────────────────────────────────────────────────── -->
+<div id="toast" class="hidden">
+  <div class="toast-inner"><span id="toast-icon">✓</span><span id="toast-msg"></span></div>
+</div>
+
+<!-- ── HEADER ─────────────────────────────────────────────────────────────── -->
+<header class="bg-gray-900 text-white px-5 py-3.5 flex items-center justify-between shadow-lg sticky top-0 z-30 gap-3">
+  <div class="flex items-center gap-3 min-w-0">
+    <div class="min-w-0">
+      <span class="font-bold text-sm tracking-tight">Frontier Tower</span>
+      <span class="text-gray-500 text-xs ml-1.5 hidden sm:inline">Newsletter</span>
+    </div>
+    <span id="pending-badge" class="hidden bg-amber-500 text-white text-xs font-semibold px-2 py-0.5 rounded-full shrink-0"></span>
+  </div>
+  <div class="flex items-center gap-2 shrink-0">
+    <span id="provider-badge" class="hidden text-xs px-2 py-0.5 rounded font-medium"></span>
+    <span id="key-missing" class="hidden text-xs text-red-400">⚠ No API key</span>
+    <button onclick="openGenerateModal()"
+      class="bg-white text-gray-900 hover:bg-gray-100 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">
+      Generate Newsletter
+    </button>
+    <a href="/clear-data" class="text-xs text-gray-500 hover:text-gray-300 px-1.5 transition hidden sm:block">Manage Data</a>
+  </div>
+</header>
+
+<!-- ── TABS ───────────────────────────────────────────────────────────────── -->
+<div class="bg-white border-b border-gray-200 px-5 sticky top-[57px] z-20">
+  <div class="flex gap-6 max-w-6xl mx-auto">
+    <button onclick="switchTab('events')" id="tab-events" class="tab-active py-3 text-sm transition">Events</button>
+    <button onclick="switchTab('newsletters')" id="tab-newsletters" class="tab-inactive py-3 text-sm transition">Newsletters</button>
+  </div>
+</div>
+
+<main class="max-w-6xl mx-auto px-4 py-6">
+
+  <!-- ── EVENTS TAB ────────────────────────────────────────────────────────── -->
+  <div id="tab-content-events">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div>
+        <h2 class="font-semibold text-gray-900">Pending Events</h2>
+        <p class="text-xs text-gray-400 mt-0.5">Events not yet included in a newsletter</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="pullLuma()" id="luma-btn"
+          class="flex items-center gap-1.5 border border-gray-300 hover:border-gray-500 bg-white text-gray-700 hover:text-gray-900 text-xs font-medium px-3.5 py-2 rounded-lg transition">
+          ⬇ Pull Luma Events
+        </button>
+        <button onclick="openEventModal()"
+          class="bg-gray-900 hover:bg-gray-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+          + Add Event
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white border border-gray-200 rounded-xl p-4 mb-4 shadow-sm">
+      <p class="text-xs font-semibold text-gray-800 mb-1">Import from Luma link</p>
+      <p class="text-xs text-gray-500 mb-3 leading-relaxed">Paste a public <span class="font-mono text-gray-600">luma.com/…</span> or <span class="font-mono text-gray-600">lu.ma/…</span> event URL. We read the same data the page loads (title, schedule, venue, hosts, description). New events are saved as <strong class="text-gray-700">Vibe Coding</strong> so you can filter and generate a dedicated newsletter.</p>
+      <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+        <input type="url" id="luma-url-input" class="input flex-1" placeholder="https://luma.com/vibe-coding-night-25-team-agents" autocomplete="off" />
+        <button type="button" onclick="importLumaUrl()" id="luma-import-btn"
+          class="shrink-0 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-semibold px-4 py-2 rounded-lg transition">
+          Import from URL
+        </button>
+      </div>
+      <p id="luma-import-msg" class="text-xs mt-2 hidden"></p>
+    </div>
+
+    <div id="filter-chips" class="flex gap-2 overflow-x-auto pb-1 mb-4"></div>
+    <div id="pending-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mb-8"></div>
+    <details id="processed-section" class="hidden">
+      <summary class="cursor-pointer text-sm font-medium text-gray-500 hover:text-gray-700 mb-3 select-none">
+        ▸ Processed Events <span id="processed-count" class="text-gray-400 font-normal text-xs"></span>
+      </summary>
+      <div id="processed-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 mt-3 opacity-60"></div>
+    </details>
+  </div>
+
+  <!-- ── NEWSLETTERS TAB ───────────────────────────────────────────────────── -->
+  <div id="tab-content-newsletters" class="hidden">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="font-semibold text-gray-900">Generated Newsletters</h2>
+        <p class="text-xs text-gray-400 mt-0.5">Filter by category, place, or floor</p>
+      </div>
+    </div>
+    <!-- Newsletter filter chips -->
+    <div id="nl-filter-chips" class="flex gap-2 overflow-x-auto pb-1 mb-5"></div>
+    <!-- Newsletter list -->
+    <div id="newsletters-list" class="space-y-2.5"></div>
+  </div>
+
+</main>
+
+<!-- ── ADD / EDIT EVENT MODAL ─────────────────────────────────────────────── -->
+<div id="event-modal" class="hidden fixed inset-0 bg-black/50 flex items-start justify-center z-50 p-4 overflow-y-auto backdrop-blur-[2px]">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl my-8">
+    <div class="flex items-center justify-between px-5 py-4 border-b">
+      <h3 id="modal-title" class="font-semibold text-gray-900">Add Event</h3>
+      <button onclick="closeEventModal()" class="text-gray-400 hover:text-gray-600 text-xl w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100">✕</button>
+    </div>
+    <div class="p-5 space-y-3">
+      <input type="hidden" id="form-id" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Event Name *</label>
+          <input id="form-name" class="input" placeholder="e.g. Rooftop Mixer" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Category</label>
+          <select id="form-category" class="input">
+            <option value="">— select —</option>
+            <option value="party">🎉 Party / Happy Hour</option>
+            <option value="mixer">🍸 Mixer</option>
+            <option value="hackathon">💻 Hackathon</option>
+            <option value="workshop">🛠 Workshop</option>
+            <option value="demo">🎤 Demo Day</option>
+            <option value="fireside">🔥 Fireside Chat</option>
+            <option value="wellness">🧘 Wellness</option>
+            <option value="dinner">🍽 Dinner</option>
+            <option value="skillshare">📚 Skillshare</option>
+            <option value="art">🎨 Art</option>
+            <option value="film">🎬 Film</option>
+            <option value="latenight">🌙 Late Night</option>
+            <option value="conference">🎙 Conference</option>
+            <option value="meeting">📋 Meeting</option>
+            <option value="vibecoding">⚡ Vibe Coding</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Date, Time & Place *</label>
+          <input id="form-datetime" class="input" placeholder="March 14, 7PM – Floor 18 Sky Lounge" />
+        </div>
+        <div>
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Hosted By</label>
+          <input id="form-host" class="input" placeholder="The Frontier Team" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-gray-500 mb-1 block font-medium">Signed Up</label>
+            <input id="form-signedup" class="input" placeholder="42" type="number" min="0" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 mb-1 block font-medium">Attended</label>
+            <input id="form-attended" class="input" placeholder="38" type="number" min="0" />
+          </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Description</label>
+          <textarea id="form-desc" class="input resize-none" rows="3" placeholder="2–5 sentence summary of the event..."></textarea>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Blasts / Highlights</label>
+          <div id="blasts-list" class="space-y-2 mb-2"></div>
+          <button onclick="addBlastRow()" class="text-xs text-blue-600 hover:text-blue-800 font-medium">+ Add Highlight</button>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Announcements</label>
+          <textarea id="form-announcements" class="input resize-none" rows="2" placeholder="Any announcements tied to this event..."></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-4 border-t flex justify-end gap-2">
+      <button onclick="closeEventModal()" class="text-sm text-gray-500 hover:text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-100 transition">Cancel</button>
+      <button onclick="saveEvent()" class="bg-gray-900 hover:bg-gray-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">Save Event</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── GENERATE MODAL ──────────────────────────────────────────────────────── -->
+<div id="gen-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-[2px]">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+
+    <div class="flex items-center justify-between px-5 py-4 border-b shrink-0">
+      <h3 class="font-semibold text-gray-900">Generate Newsletter</h3>
+      <button onclick="closeGenerateModal()" id="gen-close-btn" class="text-gray-400 hover:text-gray-600 text-xl w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100">✕</button>
+    </div>
+
+    <!-- Setup step -->
+    <div id="gen-setup" class="p-5 space-y-4 overflow-y-auto">
+      <div class="flex gap-3">
+        <div class="flex-1">
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Month</label>
+          <select id="gen-month" class="input">
+            <option>January</option><option>February</option><option>March</option>
+            <option>April</option><option>May</option><option>June</option>
+            <option>July</option><option>August</option><option>September</option>
+            <option>October</option><option>November</option><option>December</option>
+          </select>
+        </div>
+        <div class="w-28">
+          <label class="text-xs text-gray-500 mb-1 block font-medium">Year</label>
+          <input id="gen-year" type="number" class="input" value="2026" min="2020" max="2099" />
+        </div>
+      </div>
+
+      <!-- What will be generated preview -->
+      <div id="gen-preview" class="bg-gray-50 border border-gray-200 rounded-xl p-4">
+        <p class="text-xs font-semibold text-gray-700 mb-2.5">Will generate:</p>
+        <div id="gen-preview-list" class="space-y-1.5"></div>
+        <p class="text-xs text-gray-400 mt-3 pt-3 border-t border-gray-200" id="gen-preview-note"></p>
+      </div>
+
+      <p id="gen-error" class="hidden text-red-600 text-xs"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeGenerateModal()" class="text-sm text-gray-500 px-4 py-2 rounded-lg hover:bg-gray-100 transition">Cancel</button>
+        <button onclick="startGeneration()" id="start-gen-btn" class="bg-gray-900 hover:bg-gray-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">Generate All</button>
+      </div>
+    </div>
+
+    <!-- Streaming step -->
+    <div id="gen-streaming" class="hidden flex-col flex-1 min-h-0">
+      <!-- Status bar -->
+      <div class="px-5 py-3 border-b shrink-0 bg-gray-50">
+        <div class="flex items-center gap-2.5 mb-2.5">
+          <span id="stream-status-icon"><span class="spinner"></span></span>
+          <span id="stream-status-text" class="text-sm font-medium text-gray-700 flex-1"></span>
+          <span id="phase-counter" class="text-xs text-gray-400 shrink-0"></span>
+        </div>
+        <!-- Phase tracker tags -->
+        <div id="phase-tags" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <!-- Live output for current newsletter -->
+      <div class="overflow-y-auto flex-1 p-5 bg-white">
+        <div id="stream-output"></div>
+      </div>
+      <!-- Done actions -->
+      <div id="gen-actions" class="hidden px-5 py-4 border-t shrink-0 flex justify-between items-center bg-gray-50">
+        <span class="text-xs text-green-600 font-medium" id="gen-done-msg">✓ Newsletters saved</span>
+        <div class="flex gap-2">
+          <button onclick="closeGenerateModal()" class="text-xs bg-green-600 text-white px-4 py-1.5 rounded-lg hover:bg-green-700 transition">View Newsletters</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── NEWSLETTER VIEW MODAL ───────────────────────────────────────────────── -->
+<div id="view-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-[2px]">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+    <div class="flex items-start justify-between px-5 py-4 border-b shrink-0">
+      <div>
+        <h3 id="view-title" class="font-bold text-gray-900"></h3>
+        <p id="view-meta" class="text-xs text-gray-400 mt-0.5"></p>
+        <div id="view-cats" class="flex flex-wrap gap-1 mt-2"></div>
+      </div>
+      <div class="flex items-center gap-2 ml-4 shrink-0">
+        <button onclick="copyViewContent()" class="text-xs border border-gray-200 hover:border-gray-400 px-3 py-1.5 rounded-lg transition">Copy</button>
+        <button onclick="downloadViewContent()" class="text-xs border border-gray-200 hover:border-gray-400 px-3 py-1.5 rounded-lg transition">Download</button>
+        <button onclick="closeViewModal()" class="text-gray-400 hover:text-gray-600 text-xl ml-1 w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100">✕</button>
+      </div>
+    </div>
+    <div class="overflow-y-auto flex-1 px-8 py-6">
+      <div id="view-content" class="nl-body max-w-2xl mx-auto"></div>
+    </div>
+    <textarea id="view-raw" class="hidden"></textarea>
+  </div>
+</div>
+
+<script>
+// ── Category definitions ───────────────────────────────────────────────────────
+const CATS = {
+  party:      { label:'Party / Happy Hour', emoji:'🎉', bg:'#fce7f3', text:'#9d174d', border:'#f9a8d4' },
+  mixer:      { label:'Mixer',              emoji:'🍸', bg:'#fff7ed', text:'#c2410c', border:'#fed7aa' },
+  hackathon:  { label:'Hackathon',          emoji:'💻', bg:'#eff6ff', text:'#1d4ed8', border:'#bfdbfe' },
+  workshop:   { label:'Workshop',           emoji:'🛠',  bg:'#fefce8', text:'#a16207', border:'#fde68a' },
+  demo:       { label:'Demo Day',           emoji:'🎤', bg:'#faf5ff', text:'#6d28d9', border:'#ddd6fe' },
+  fireside:   { label:'Fireside',           emoji:'🔥', bg:'#fff1f2', text:'#be123c', border:'#fecdd3' },
+  wellness:   { label:'Wellness',           emoji:'🧘', bg:'#f0fdf4', text:'#15803d', border:'#bbf7d0' },
+  dinner:     { label:'Dinner',             emoji:'🍽',  bg:'#fffbeb', text:'#b45309', border:'#fde68a' },
+  skillshare: { label:'Skillshare',         emoji:'📚', bg:'#f0fdfa', text:'#0f766e', border:'#99f6e4' },
+  art:        { label:'Art',                emoji:'🎨', bg:'#fff1f2', text:'#e11d48', border:'#fecdd3' },
+  film:       { label:'Film',               emoji:'🎬', bg:'#eef2ff', text:'#4338ca', border:'#c7d2fe' },
+  latenight:  { label:'Late Night',         emoji:'🌙', bg:'#f1f5f9', text:'#334155', border:'#cbd5e1' },
+  conference: { label:'Conference',         emoji:'🎙',  bg:'#ecfeff', text:'#0e7490', border:'#a5f3fc' },
+  meeting:    { label:'Meeting',            emoji:'📋', bg:'#f9fafb', text:'#4b5563', border:'#e5e7eb' },
+  vibecoding: { label:'Vibe Coding',        emoji:'⚡', bg:'#fef3c7', text:'#b45309', border:'#fcd34d' },
+};
+
+function catBadge(key) {
+  const c = CATS[key];
+  if (!c) return `<span class="text-xs text-gray-400 font-medium px-2 py-0.5 rounded-full border border-gray-200">${key}</span>`;
+  return `<span style="background:${c.bg};color:${c.text};border:1px solid ${c.border}" class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full whitespace-nowrap">${c.emoji} ${c.label}</span>`;
+}
+
+// Mirrors server.js extractLocation — used for filters & generate preview
+function extractLocation(datetime) {
+  if (!datetime) return null;
+  const floorMatch = String(datetime).match(/(?:floor\s+(\d+)|(\d+)(?:st|nd|rd|th)?\s+floor)/i);
+  if (floorMatch) {
+    const num = parseInt(floorMatch[1] || floorMatch[2], 10);
+    return { key: `floor_${num}`, label: `Floor ${num}`, floor: num, emoji: '🏢' };
+  }
+  if (/rooftop/i.test(datetime)) return { key: 'rooftop', label: 'Rooftop', floor: null, emoji: '🌆' };
+  if (/lobby/i.test(datetime)) return { key: 'lobby', label: 'Lobby', floor: null, emoji: '🚪' };
+  if (/outdoor|garden|plaza/i.test(datetime)) return { key: 'outdoor', label: 'Outdoor', floor: null, emoji: '🌳' };
+  return null;
+}
+
+function sortLocationBuckets(entries) {
+  return entries.sort((a, b) => {
+    const fa = a.loc.floor, fb = b.loc.floor;
+    if (fa !== null && fb !== null) return fa - fb;
+    if (fa !== null) return -1;
+    if (fb !== null) return 1;
+    return a.loc.label.localeCompare(b.loc.label);
+  });
+}
+
+function metaFromLocationKey(key) {
+  if (!key || key === '__none') return null;
+  const m = /^floor_(\d+)$/.exec(key);
+  if (m) return { key, label: `Floor ${m[1]}`, floor: parseInt(m[1], 10), emoji: '🏢' };
+  const map = {
+    rooftop: { key: 'rooftop', label: 'Rooftop', floor: null, emoji: '🌆' },
+    lobby: { key: 'lobby', label: 'Lobby', floor: null, emoji: '🚪' },
+    outdoor: { key: 'outdoor', label: 'Outdoor', floor: null, emoji: '🌳' }
+  };
+  return map[key] || { key, label: key, floor: null, emoji: '📍' };
+}
+
+function locationBadgeHtml(ev) {
+  const pl = extractLocation(ev.datetime);
+  if (!pl) return '';
+  return '<span class="text-xs font-medium px-2 py-0.5 rounded-full border border-gray-200 bg-gray-50 text-gray-600">' + pl.emoji + ' ' + esc(pl.label) + '</span>';
+}
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let allEvents = [];
+let allNewsletters = [];
+let activeFilter = 'all';    // events tab filter
+let nlFilter = 'all';        // newsletters tab filter
+let generatedContent = '';
+let generatedMonthYear = '';
+
+// ── Boot ───────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async () => {
+  const cfg = window.FT_CONFIG || {};
+  if (cfg.serverMode && cfg.hasKey) {
+    const badge = document.getElementById('provider-badge');
+    badge.classList.remove('hidden');
+    if (cfg.provider === 'anthropic') {
+      badge.textContent = '✦ Claude';
+      badge.style.cssText = 'background:#2e1065;color:#ddd6fe;';
+      badge.className = 'text-xs px-2 py-0.5 rounded font-medium';
+    } else if (cfg.provider === 'openai') {
+      badge.textContent = '✦ GPT-4o';
+      badge.style.cssText = 'background:#052e16;color:#bbf7d0;';
+      badge.className = 'text-xs px-2 py-0.5 rounded font-medium';
+    }
+  } else if (cfg.serverMode) {
+    document.getElementById('key-missing').classList.remove('hidden');
+  }
+
+  const now = new Date();
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('gen-month').value = months[now.getMonth()];
+  document.getElementById('gen-year').value = now.getFullYear();
+
+  await loadAll();
+});
+
+async function loadAll() {
+  await Promise.all([loadEvents(), loadNewsletters()]);
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────────
+function switchTab(name) {
+  ['events','newsletters'].forEach(t => {
+    document.getElementById(`tab-content-${t}`).classList.toggle('hidden', t !== name);
+    document.getElementById(`tab-${t}`).className = t === name ? 'tab-active py-3 text-sm transition' : 'tab-inactive py-3 text-sm transition';
+  });
+}
+
+// ── Events ─────────────────────────────────────────────────────────────────────
+async function loadEvents() {
+  try {
+    const res = await fetch('/api/events');
+    allEvents = await res.json();
+    renderEvents();
+  } catch { showServerError(); }
+}
+
+function renderEvents() {
+  const pending = allEvents.filter(e => !e.processed);
+  const processed = allEvents.filter(e => e.processed);
+
+  const badge = document.getElementById('pending-badge');
+  if (pending.length) { badge.textContent = `${pending.length} pending`; badge.classList.remove('hidden'); }
+  else badge.classList.add('hidden');
+
+  renderFilterChips(pending);
+  let filtered = pending;
+  if (activeFilter !== 'all') {
+    if (activeFilter.startsWith('loc:')) {
+      const lk = activeFilter.slice(4);
+      if (lk === '__none') filtered = pending.filter(e => !extractLocation(e.datetime));
+      else filtered = pending.filter(e => extractLocation(e.datetime)?.key === lk);
+    } else {
+      filtered = pending.filter(e => e.category === activeFilter);
+    }
+  }
+  renderEventList('pending-list', filtered, false, pending.length);
+  renderEventList('processed-list', processed, true);
+
+  const sec = document.getElementById('processed-section');
+  if (processed.length) {
+    sec.classList.remove('hidden');
+    document.getElementById('processed-count').textContent = `(${processed.length})`;
+  } else sec.classList.add('hidden');
+}
+
+function renderFilterChips(pending) {
+  const el = document.getElementById('filter-chips');
+  const counts = {};
+  pending.forEach(e => { if (e.category) counts[e.category] = (counts[e.category]||0)+1; });
+  const keys = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+
+  const byLoc = {};
+  pending.forEach(e => {
+    const loc = extractLocation(e.datetime);
+    if (loc) {
+      if (!byLoc[loc.key]) byLoc[loc.key] = { loc, n: 0 };
+      byLoc[loc.key].n++;
+    }
+  });
+  const unplaced = pending.filter(e => !extractLocation(e.datetime)).length;
+  const locBuckets = sortLocationBuckets(Object.values(byLoc).map(o => ({ loc: o.loc, n: o.n })));
+
+  if (!keys.length && !locBuckets.length && !unplaced) { el.innerHTML=''; return; }
+
+  let html = `<button onclick="setFilter('all')" class="chip ${activeFilter==='all'?'active':''}">All (${pending.length})</button>`;
+  for (const key of keys) {
+    const c = CATS[key]; if (!c) continue;
+    const isA = activeFilter === key;
+    html += `<button onclick="setFilter('${key}')" class="chip ${isA?'active':''}" style="${isA?'':'background:'+c.bg+';color:'+c.text+';border-color:'+c.border}">${c.emoji} ${c.label} <span style="opacity:.6">${counts[key]}</span></button>`;
+  }
+  if (locBuckets.length || unplaced) {
+    html += `<span class="text-[10px] text-gray-400 self-center px-0.5 shrink-0">|</span>`;
+    for (const { loc, n } of locBuckets) {
+      const fid = `loc:${loc.key}`;
+      const isA = activeFilter === fid;
+      html += `<button onclick="setFilter('${fid}')" class="chip ${isA?'active':''}">${loc.emoji} ${loc.label} <span style="opacity:.6">${n}</span></button>`;
+    }
+    if (unplaced) {
+      const fid = 'loc:__none';
+      const isA = activeFilter === fid;
+      html += `<button onclick="setFilter('${fid}')" class="chip ${isA?'active':''}">📍 No place parsed <span style="opacity:.6">${unplaced}</span></button>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function setFilter(key) { activeFilter = key; renderEvents(); }
+
+function renderEventList(containerId, events, isProcessed, totalPending) {
+  const el = document.getElementById(containerId);
+  if (!events.length) {
+    if (!isProcessed) {
+      el.innerHTML = activeFilter !== 'all' && totalPending > 0
+        ? `<div class="col-span-4 text-center py-10 text-gray-400 text-sm">No events match this filter.</div>`
+        : `<div class="col-span-4 text-center py-14 text-gray-400"><p class="text-4xl mb-3">📋</p><p class="text-sm font-medium">No events yet</p><p class="text-xs mt-1">Click <strong>+ Add Event</strong> or <strong>Pull Luma Events</strong> to get started.</p></div>`;
+    } else el.innerHTML = '';
+    return;
+  }
+  el.innerHTML = events.map(ev => {
+    const c = CATS[ev.category];
+    const leftBorder = c ? c.border : '#e5e7eb';
+    const hasAtt = ev.signedUp || ev.attended;
+    return `<div class="card-enter bg-white rounded-xl border border-gray-200 p-4 flex flex-col gap-2.5 hover:shadow-md transition-shadow" style="border-left:3px solid ${leftBorder}">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <p class="font-semibold text-sm text-gray-900 leading-snug">${esc(ev.name||'Untitled')}</p>
+          ${ev.datetime?`<p class="text-xs text-gray-500 mt-1">📅 ${esc(ev.datetime)}</p>`:''}
+          ${ev.host?`<p class="text-xs text-gray-400 mt-0.5 truncate">👤 ${esc(ev.host)}</p>`:''}
+        </div>
+        ${isProcessed?'<span class="text-xs bg-green-50 text-green-600 border border-green-200 px-1.5 py-0.5 rounded-full shrink-0 font-medium">done</span>':''}
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        ${ev.category?catBadge(ev.category):''}
+        ${locationBadgeHtml(ev)}
+        ${ev.source==='luma'?'<span class="text-xs text-gray-400 font-medium">via Luma</span>':''}
+        ${ev.lumaUrl?`<a href="${esc(ev.lumaUrl)}" target="_blank" rel="noopener" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Luma ↗</a>`:''}
+      </div>
+      ${hasAtt?`<p class="text-xs text-gray-400">${ev.attended?ev.attended+' attended':''}${ev.signedUp&&ev.attended?' / ':''}${ev.signedUp?ev.signedUp+' signed up':''}</p>`:''}
+      ${ev.blasts?.length?`<p class="text-xs text-gray-400">✦ ${ev.blasts.length} highlight${ev.blasts.length>1?'s':''}</p>`:''}
+      <div class="flex gap-3 pt-0.5 border-t border-gray-100 mt-0.5">
+        ${!isProcessed?`<button onclick="openEventModal(${ev.id})" class="text-xs text-blue-600 hover:text-blue-800 font-medium">Edit</button>`:''}
+        <button onclick="deleteEvent(${ev.id})" class="text-xs text-red-500 hover:text-red-700 font-medium">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Luma pull ──────────────────────────────────────────────────────────────────
+async function pullLuma() {
+  const btn = document.getElementById('luma-btn');
+  btn.disabled = true; btn.textContent = '⬇ Pulling...';
+  try {
+    const res = await fetch('/api/pull-luma', { method:'POST' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error||'Failed');
+    toast(`Added ${data.added} Luma events! Total: ${data.total}`);
+    activeFilter = 'all';
+    await loadEvents();
+  } catch(err) { toast(`⚠ ${err.message}`, true); }
+  finally { btn.disabled=false; btn.innerHTML='⬇ Pull Luma Events'; }
+}
+
+async function importLumaUrl() {
+  const input = document.getElementById('luma-url-input');
+  const btn = document.getElementById('luma-import-btn');
+  const msg = document.getElementById('luma-import-msg');
+  const url = (input.value || '').trim();
+  msg.classList.add('hidden');
+  if (!url) {
+    msg.textContent = 'Paste a Luma event URL first.';
+    msg.className = 'text-xs mt-2 text-amber-800';
+    msg.classList.remove('hidden');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Importing…';
+  try {
+    const res = await fetch('/api/import-luma-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Import failed');
+    input.value = '';
+    msg.textContent = `Added “${data.event?.name || 'event'}” — filter by ⚡ Vibe Coding or generate.`;
+    msg.className = 'text-xs mt-2 text-green-700';
+    msg.classList.remove('hidden');
+    toast('Event imported from Luma');
+    activeFilter = 'vibecoding';
+    await loadEvents();
+  } catch (e) {
+    msg.textContent = e.message || 'Import failed';
+    msg.className = 'text-xs mt-2 text-red-600';
+    msg.classList.remove('hidden');
+    toast(`⚠ ${e.message}`, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Import from URL';
+  }
+}
+
+// ── Event CRUD ─────────────────────────────────────────────────────────────────
+let editingId = null;
+
+function openEventModal(id=null) {
+  editingId = id;
+  clearEventForm();
+  document.getElementById('modal-title').textContent = id ? 'Edit Event' : 'Add Event';
+  if (id) {
+    const ev = allEvents.find(e=>e.id===id); if (!ev) return;
+    document.getElementById('form-name').value = ev.name||'';
+    document.getElementById('form-category').value = ev.category||'';
+    document.getElementById('form-datetime').value = ev.datetime||'';
+    document.getElementById('form-host').value = ev.host||'';
+    document.getElementById('form-signedup').value = ev.signedUp||'';
+    document.getElementById('form-attended').value = ev.attended||'';
+    document.getElementById('form-desc').value = ev.description||'';
+    document.getElementById('form-announcements').value = ev.announcements||'';
+    (ev.blasts||[]).forEach(b=>addBlastRow(b));
+  }
+  document.getElementById('event-modal').classList.remove('hidden');
+  document.getElementById('form-name').focus();
+}
+
+function closeEventModal() { document.getElementById('event-modal').classList.add('hidden'); editingId=null; }
+
+function clearEventForm() {
+  ['form-name','form-datetime','form-host','form-signedup','form-attended','form-desc','form-announcements'].forEach(id=>{document.getElementById(id).value='';});
+  document.getElementById('form-category').value='';
+  document.getElementById('blasts-list').innerHTML='';
+  addBlastRow();
+}
+
+function addBlastRow(value='') {
+  const row = document.createElement('div');
+  row.className = 'flex gap-2 items-center';
+  row.innerHTML = `<span class="text-gray-300 text-sm">•</span><input value="${esc(value)}" class="input flex-1" placeholder="e.g. DJ set ran until midnight" /><button onclick="this.parentElement.remove()" class="text-gray-300 hover:text-red-400 text-sm px-1 transition">✕</button>`;
+  document.getElementById('blasts-list').appendChild(row);
+  if (!value) row.querySelector('input').focus();
+}
+
+function getBlasts() {
+  return Array.from(document.querySelectorAll('#blasts-list input')).map(i=>i.value.trim()).filter(Boolean);
+}
+
+async function saveEvent() {
+  const name = document.getElementById('form-name').value.trim();
+  const datetime = document.getElementById('form-datetime').value.trim();
+  if (!name||!datetime) { alert('Event Name and Date/Time/Place are required.'); return; }
+  const payload = { name, datetime, category:document.getElementById('form-category').value, host:document.getElementById('form-host').value.trim(), signedUp:document.getElementById('form-signedup').value.trim(), attended:document.getElementById('form-attended').value.trim(), description:document.getElementById('form-desc').value.trim(), blasts:getBlasts(), announcements:document.getElementById('form-announcements').value.trim() };
+  try {
+    if (editingId) await fetch(`/api/events/${editingId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    else await fetch('/api/events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    closeEventModal(); await loadEvents(); toast(editingId?'Event updated':'Event added');
+  } catch { alert('Failed to save. Is the server running?'); }
+}
+
+async function deleteEvent(id) {
+  if (!confirm('Delete this event?')) return;
+  await fetch(`/api/events/${id}`,{method:'DELETE'});
+  await loadEvents();
+}
+
+// ── Newsletters ────────────────────────────────────────────────────────────────
+async function loadNewsletters() {
+  try {
+    const res = await fetch('/api/newsletters');
+    allNewsletters = await res.json();
+    renderNlFilterChips();
+    renderNewsletters();
+  } catch {}
+}
+
+function renderNlFilterChips() {
+  const el = document.getElementById('nl-filter-chips');
+  // Gather all categories across all newsletters
+  const counts = {};
+  allNewsletters.forEach(n => {
+    (n.categories||[]).forEach(k => { counts[k] = (counts[k]||0)+1; });
+  });
+  const keys = Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+
+  const locCounts = {};
+  allNewsletters.forEach(n => {
+    if (n.locationKey) locCounts[n.locationKey] = (locCounts[n.locationKey]||0)+1;
+  });
+  const locEntries = sortLocationBuckets(Object.keys(locCounts).map(k => ({ loc: metaFromLocationKey(k), n: locCounts[k] })));
+
+  if (!keys.length && !allNewsletters.length && !locEntries.length) { el.innerHTML=''; return; }
+
+  let html = `<button onclick="setNlFilter('all')" class="chip ${nlFilter==='all'?'active':''}">All (${allNewsletters.length})</button>`;
+
+  const fullCount = allNewsletters.filter(n => (!n.categories||n.categories.length===0) && !n.locationKey).length;
+  if (fullCount > 0) {
+    html += `<button onclick="setNlFilter('__full')" class="chip ${nlFilter==='__full'?'active':''}">📰 Full Monthly (${fullCount})</button>`;
+  }
+
+  for (const key of keys) {
+    const c = CATS[key]; if (!c) continue;
+    const isA = nlFilter===key;
+    html += `<button onclick="setNlFilter('${key}')" class="chip ${isA?'active':''}" style="${isA?'':'background:'+c.bg+';color:'+c.text+';border-color:'+c.border}">${c.emoji} ${c.label} <span style="opacity:.6">${counts[key]}</span></button>`;
+  }
+
+  if (locEntries.length) {
+    html += `<span class="text-[10px] text-gray-400 self-center px-0.5 shrink-0">|</span>`;
+    for (const { loc, n } of locEntries) {
+      if (!loc) continue;
+      const fid = 'loc:' + loc.key;
+      const isA = nlFilter === fid;
+      html += `<button onclick="setNlFilter('${fid}')" class="chip ${isA?'active':''}">${loc.emoji} ${loc.label} <span style="opacity:.6">${n}</span></button>`;
+    }
+  }
+  el.innerHTML = html;
+}
+
+function setNlFilter(key) { nlFilter=key; renderNlFilterChips(); renderNewsletters(); }
+
+function renderNewsletters() {
+  const el = document.getElementById('newsletters-list');
+
+  let filtered = allNewsletters;
+  if (nlFilter === '__full') {
+    filtered = allNewsletters.filter(n => (!n.categories || n.categories.length === 0) && !n.locationKey);
+  } else if (nlFilter.startsWith('loc:')) {
+    const lk = nlFilter.slice(4);
+    filtered = allNewsletters.filter(n => n.locationKey === lk);
+  } else if (nlFilter !== 'all') {
+    filtered = allNewsletters.filter(n => (n.categories||[]).includes(nlFilter));
+  }
+
+  if (!allNewsletters.length) {
+    el.innerHTML = `<div class="text-center py-16 text-gray-400"><p class="text-5xl mb-4">📰</p><p class="text-sm font-medium">No newsletters yet</p><p class="text-xs mt-1">Generate your first newsletter once you have pending events.</p></div>`;
+    return;
+  }
+
+  if (!filtered.length) {
+    el.innerHTML = `<div class="text-center py-12 text-gray-400 text-sm">No newsletters in this category.</div>`;
+    return;
+  }
+
+  el.innerHTML = filtered.map(n => {
+    const providerLabel = n.provider==='openai'?'GPT-4o':'Claude';
+    const providerColor = n.provider==='openai'?'#15803d':'#6d28d9';
+    const date = new Date(n.generatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    const cats = n.categories||[];
+    const catBadges = cats.map(k=>{const c=CATS[k];return c?`<span style="background:${c.bg};color:${c.text};border:1px solid ${c.border}" class="text-xs font-medium px-1.5 py-0.5 rounded-full">${c.emoji} ${c.label}</span>`:''}).filter(Boolean).join('');
+    const locM = n.locationKey ? metaFromLocationKey(n.locationKey) : null;
+    const scopeBadges = catBadges
+      ? `<div class="flex flex-wrap gap-1">${catBadges}</div>`
+      : (locM
+        ? `<div class="flex flex-wrap gap-1"><span class="text-xs font-medium px-1.5 py-0.5 rounded-full border border-gray-200 bg-gray-50 text-gray-700">${locM.emoji} ${esc(locM.label)}</span></div>`
+        : '<span class="text-xs text-gray-400 italic">Full monthly digest</span>');
+    return `<div class="bg-white border border-gray-200 rounded-xl px-4 py-3.5 flex items-start justify-between hover:shadow-sm transition gap-4">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap mb-1.5">
+          <span class="font-semibold text-sm text-gray-900">${esc(n.monthYear)}</span>
+          <span class="text-xs text-gray-400">${n.eventCount} event${n.eventCount!==1?'s':''}</span>
+          <span class="text-xs text-gray-300">·</span>
+          <span class="text-xs text-gray-400">${date}</span>
+          ${n.provider?`<span class="text-xs font-medium" style="color:${providerColor}">${providerLabel}</span>`:''}
+        </div>
+        ${scopeBadges}
+      </div>
+      <div class="flex gap-3 shrink-0 pt-0.5">
+        <button onclick="viewNewsletter(${n.id})" class="text-xs text-blue-600 hover:text-blue-800 font-medium">View</button>
+        <button onclick="deleteNewsletter(${n.id})" class="text-xs text-red-500 hover:text-red-700">Delete</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function viewNewsletter(id) {
+  const n = allNewsletters.find(x=>x.id===id); if (!n) return;
+  const date = new Date(n.generatedAt).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+  const providerLabel = n.provider==='openai'?'GPT-4o':'Claude';
+  const isVibeCoding = (n.categories || []).includes('vibecoding');
+  document.getElementById('view-title').textContent = isVibeCoding
+    ? `${n.monthYear} · ⚡ Vibe Coding`
+    : `${n.monthYear} Newsletter`;
+  document.getElementById('view-meta').textContent = `Generated ${date} · ${n.eventCount} events · via ${providerLabel}`;
+  const cats = n.categories||[];
+  const locM = n.locationKey ? metaFromLocationKey(n.locationKey) : null;
+  document.getElementById('view-cats').innerHTML = cats.length
+    ? cats.map(k=>catBadge(k)).join('')
+    : (locM
+      ? `<span class="text-xs font-medium px-2 py-0.5 rounded-full border border-gray-200 bg-gray-50 text-gray-700">${locM.emoji} ${esc(locM.label)} digest</span>`
+      : '<span class="text-xs text-gray-400 italic">Full monthly digest</span>');
+  document.getElementById('view-raw').value = n.content;
+  document.getElementById('view-raw').dataset.monthYear = n.monthYear;
+  const contentEl = document.getElementById('view-content');
+  contentEl.className = 'nl-body max-w-2xl mx-auto' + (isVibeCoding ? ' nl-body--vibecoding' : '');
+  const vibeBanner = isVibeCoding
+    ? `<div class="vibe-coding-newsletter-banner">
+        <div class="vc-title">⚡ Vibe Coding Nights</div>
+        <div class="vc-sub">Hands-on build nights at Frontier Tower — this digest includes only Vibe Coding events. More at <a href="https://vibecodingnights.com" target="_blank" rel="noopener">vibecodingnights.com</a> · <a href="https://frontiertower.io/apply" target="_blank" rel="noopener">Frontier Tower citizenship</a></div>
+      </div>`
+    : '';
+  contentEl.innerHTML = vibeBanner + renderNewsletterHTML(n.content);
+  document.getElementById('view-modal').classList.remove('hidden');
+}
+
+function closeViewModal() { document.getElementById('view-modal').classList.add('hidden'); }
+
+function copyViewContent() {
+  navigator.clipboard.writeText(document.getElementById('view-raw').value).then(()=>toast('Copied to clipboard'));
+}
+
+function downloadViewContent() {
+  const label = document.getElementById('view-raw').dataset.monthYear||'newsletter';
+  downloadText(document.getElementById('view-raw').value, `FrontierTower_${label.replace(/\s+/g,'_')}.txt`);
+}
+
+async function deleteNewsletter(id) {
+  if (!confirm('Delete this newsletter?')) return;
+  await fetch(`/api/newsletters/${id}`,{method:'DELETE'});
+  await loadNewsletters();
+}
+
+// ── Generate modal ─────────────────────────────────────────────────────────────
+let genPhases = []; // manifest received from server
+let genCurrentPhase = 0;
+
+function openGenerateModal() {
+  document.getElementById('gen-setup').classList.remove('hidden');
+  document.getElementById('gen-streaming').classList.add('hidden');
+  document.getElementById('gen-error').classList.add('hidden');
+  document.getElementById('stream-output').textContent = '';
+  document.getElementById('gen-actions').classList.add('hidden');
+  document.getElementById('gen-close-btn').classList.remove('hidden');
+  generatedContent = '';
+  genPhases = [];
+  genCurrentPhase = 0;
+  renderGenPreview();
+  document.getElementById('gen-modal').classList.remove('hidden');
+}
+
+function renderGenPreview() {
+  const pending = allEvents.filter(e => !e.processed);
+  const listEl = document.getElementById('gen-preview-list');
+  const noteEl = document.getElementById('gen-preview-note');
+
+  if (!pending.length) {
+    listEl.innerHTML = '<p class="text-xs text-red-500">No pending events to generate from.</p>';
+    noteEl.textContent = '';
+    document.getElementById('start-gen-btn').disabled = true;
+    return;
+  }
+
+  document.getElementById('start-gen-btn').disabled = false;
+
+  // Count by category
+  const counts = {};
+  pending.forEach(e => { const k = e.category || '__other'; counts[k] = (counts[k]||0)+1; });
+  const catKeys = Object.keys(counts).filter(k => k !== '__other').sort((a,b)=>(CATS[a]?.label||a).localeCompare(CATS[b]?.label||b));
+
+  let html = `<div class="flex items-center gap-2 text-xs text-gray-700"><span class="text-base">📰</span><span><strong>Full Monthly Digest</strong> — all ${pending.length} events</span></div>`;
+  for (const key of catKeys) {
+    const c = CATS[key]; if (!c) continue;
+    html += `<div class="flex items-center gap-2 text-xs text-gray-700"><span class="text-base">${c.emoji}</span><span><strong>${c.label}</strong> — ${counts[key]} event${counts[key]!==1?'s':''}</span></div>`;
+  }
+  if (counts['__other']) {
+    html += `<div class="flex items-center gap-2 text-xs text-gray-700"><span class="text-base">📌</span><span><strong>Other Events</strong> — ${counts['__other']} event${counts['__other']!==1?'s':''}</span></div>`;
+  }
+
+  const byLoc = {};
+  pending.forEach(e => {
+    const loc = extractLocation(e.datetime);
+    if (loc) {
+      if (!byLoc[loc.key]) byLoc[loc.key] = { loc, n: 0 };
+      byLoc[loc.key].n++;
+    }
+  });
+  const locEntries = sortLocationBuckets(Object.values(byLoc));
+  for (const { loc, n } of locEntries) {
+    html += `<div class="flex items-center gap-2 text-xs text-gray-700"><span class="text-base">${loc.emoji}</span><span><strong>${loc.label}</strong> — ${n} event${n!==1?'s':''}</span></div>`;
+  }
+
+  listEl.innerHTML = html;
+
+  const catGroupCount = Object.keys(counts).length;
+  const total = 1 + catGroupCount + locEntries.length;
+  noteEl.textContent = `${total} newsletter${total!==1?'s':''} will be generated and saved (full digest, each category, and each detected place/floor). Events will be marked as processed once complete.`;
+}
+
+function renderPhaseTags(phases, doneUpTo) {
+  return phases.map((p, i) => {
+    const num = i + 1;
+    if (num < doneUpTo) {
+      return `<span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 font-medium">✓ ${p.emoji} ${p.label}</span>`;
+    } else if (num === doneUpTo) {
+      return `<span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-300 font-medium"><span class="spinner" style="width:10px;height:10px;border-width:2px;border-top-color:#b45309"></span> ${p.emoji} ${p.label}</span>`;
+    } else {
+      return `<span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-gray-50 text-gray-400 border border-gray-200">${p.emoji} ${p.label}</span>`;
+    }
+  }).join('');
+}
+
+function closeGenerateModal() {
+  document.getElementById('gen-modal').classList.add('hidden');
+  loadAll();
+  switchTab('newsletters');
+}
+
+async function startGeneration() {
+  const pending = allEvents.filter(e=>!e.processed);
+  if (!pending.length) {
+    document.getElementById('gen-error').textContent='No pending events.';
+    document.getElementById('gen-error').classList.remove('hidden'); return;
+  }
+
+  const monthYear = `${document.getElementById('gen-month').value} ${document.getElementById('gen-year').value}`;
+  generatedMonthYear = monthYear;
+
+  document.getElementById('gen-setup').classList.add('hidden');
+  document.getElementById('gen-streaming').classList.remove('hidden');
+  document.getElementById('gen-close-btn').classList.add('hidden');
+
+  const statusText = document.getElementById('stream-status-text');
+  const statusIcon = document.getElementById('stream-status-icon');
+  const phaseCounter = document.getElementById('phase-counter');
+  const phaseTags = document.getElementById('phase-tags');
+  const output = document.getElementById('stream-output');
+  generatedContent = ''; output.textContent = '';
+  statusText.textContent = 'Starting...';
+
+  try {
+    const res = await fetch('/api/generate', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ monthYear })
+    });
+    if (!res.ok) { const e=await res.json(); throw new Error(e.error||'Generation failed'); }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const {done,value} = await reader.read(); if (done) break;
+      buf += decoder.decode(value,{stream:true});
+      const lines = buf.split('\n'); buf=lines.pop()||'';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const evt = JSON.parse(line.slice(6));
+
+          if (evt.phases) {
+            // Initial manifest — build phase tracker
+            genPhases = evt.phases;
+            phaseTags.innerHTML = renderPhaseTags(genPhases, 0);
+          }
+
+          if (evt.phaseStart) {
+            genCurrentPhase = evt.phaseNum;
+            generatedContent = '';
+            output.textContent = '';
+            statusIcon.innerHTML = '<span class="spinner"></span>';
+            statusText.textContent = `${evt.emoji} ${evt.phase}`;
+            phaseCounter.textContent = `${evt.phaseNum} of ${evt.total}`;
+            phaseTags.innerHTML = renderPhaseTags(genPhases, evt.phaseNum);
+          }
+
+          if (evt.text) {
+            generatedContent += evt.text;
+            output.textContent = generatedContent;
+            output.parentElement.scrollTop = output.parentElement.scrollHeight;
+          }
+
+          if (evt.info) {
+            statusText.textContent = evt.info;
+          }
+
+          if (evt.phaseDone) {
+            phaseTags.innerHTML = renderPhaseTags(genPhases, evt.phaseNum + 1);
+          }
+
+          if (evt.error) throw new Error(evt.error);
+
+          if (evt.done) {
+            statusIcon.innerHTML = '<span style="font-size:1.1rem">✅</span>';
+            statusText.textContent = `Done! ${evt.count} newsletters generated for ${evt.monthYear}.`;
+            phaseCounter.textContent = '';
+            phaseTags.innerHTML = renderPhaseTags(genPhases, genPhases.length + 1);
+            document.getElementById('gen-done-msg').textContent = `✓ ${evt.count} newsletters saved — switch to the Newsletters tab to browse by category or place.`;
+            document.getElementById('gen-actions').classList.remove('hidden');
+            document.getElementById('gen-close-btn').classList.remove('hidden');
+          }
+        } catch(e) { if(e.message!=='Unexpected end of JSON input') throw e; }
+      }
+    }
+  } catch(err) {
+    statusIcon.innerHTML='<span style="font-size:1.1rem">❌</span>';
+    statusText.textContent=`Error: ${err.message}`;
+    document.getElementById('gen-close-btn').classList.remove('hidden');
+  }
+}
+
+// ── Newsletter HTML renderer ───────────────────────────────────────────────────
+function renderNewsletterHTML(text) {
+  const SEP = '─────────────────────────────────';
+  const sepIdx = text.indexOf(SEP);
+  let mainText = text, footerText = '';
+  if (sepIdx !== -1) {
+    mainText = text.slice(0, sepIdx).trim();
+    footerText = text.slice(sepIdx + SEP.length).trim();
+  }
+  return renderTextBlock(mainText) +
+    (footerText ? `<hr><div class="footer-block">${renderTextBlock(footerText)}</div>` : '');
+}
+
+function renderTextBlock(text) {
+  const lines = text.split('\n');
+  let html = '', inList = false, emptyCount = 0;
+  const closeList = () => { if (inList) { html+='</ul>'; inList=false; } };
+
+  for (const raw of lines) {
+    const t = raw.trim();
+    if (!t) {
+      emptyCount++; closeList();
+      if (emptyCount<=1) html+='<div style="height:.45rem"></div>';
+      continue;
+    }
+    emptyCount=0;
+
+    if (/^[─\-=]{3,}$/.test(t)) { closeList(); html+='<hr>'; continue; }
+
+    const h1=t.match(/^#\s+(.+)/); if(h1){closeList();html+=`<h1>${fmt(h1[1])}</h1>`;continue;}
+    const h2=t.match(/^##\s+(.+)/); if(h2){closeList();html+=`<h2>${fmt(h2[1])}</h2>`;continue;}
+    const h3=t.match(/^###\s+(.+)/); if(h3){closeList();html+=`<h3>${fmt(h3[1])}</h3>`;continue;}
+
+    const boldOnly=t.match(/^\*\*(.+)\*\*$/)||t.match(/^__(.+)__$/);
+    if(boldOnly){closeList();html+=`<h2>${fmt(boldOnly[1])}</h2>`;continue;}
+
+    // All-caps section header detection
+    if(t.length>4 && t.length<80 && /^[A-Z0-9\s—–\-&!?.,:'"\/✦•]+$/.test(t) && /[A-Z]{3}/.test(t) && !t.includes('http') && (t===t.toUpperCase()||t.match(/^[A-Z✦•🎉🍸💻🛠🎤🔥🧘🍽📚🎨🎬🌙🎙📋]/u))){
+      closeList();html+=`<h2>${esc(t)}</h2>`;continue;
+    }
+
+    const subjMatch=t.match(/^(?:Subject|SUBJECT|Headline|HEADLINE)[:\s]+(.+)/i);
+    if(subjMatch){closeList();html+=`<h1>${fmt(subjMatch[1])}</h1>`;continue;}
+
+    if(/^[•·\-\*]\s/.test(t)){
+      if(!inList){html+='<ul>';inList=true;}
+      html+=`<li><span class="dot">•</span><span>${fmt(t.replace(/^[•·\-\*]\s/,''))}</span></li>`;
+      continue;
+    }
+    const numm=t.match(/^(\d+)[.)]\s(.+)/);
+    if(numm){
+      if(!inList){html+='<ul>';inList=true;}
+      html+=`<li><span class="dot">${numm[1]}.</span><span>${fmt(numm[2])}</span></li>`;
+      continue;
+    }
+
+    closeList();
+    html+=`<p>${fmt(t)}</p>`;
+  }
+  closeList();
+  return html;
+}
+
+function fmt(text) {
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/__(.*?)__/g,'<strong>$1</strong>')
+    .replace(/(https?:\/\/[^\s<"&]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
+
+// ── Utilities ──────────────────────────────────────────────────────────────────
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function downloadText(content, filename) {
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:'text/plain'}));
+  a.download=filename; a.click(); URL.revokeObjectURL(a.href);
+}
+function showServerError() {
+  document.getElementById('pending-list').innerHTML=`<div class="col-span-4 bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">⚠ Cannot reach server. Make sure <code class="font-mono bg-red-100 px-1 rounded">npm start</code> is running.</div>`;
+}
+let toastTimer;
+function toast(msg, isError=false) {
+  const el=document.getElementById('toast');
+  document.getElementById('toast-msg').textContent=msg;
+  document.getElementById('toast-icon').textContent=isError?'⚠':'✓';
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.add('hidden'),3000);
+}
+
+// ── Modal backdrop & keyboard ──────────────────────────────────────────────────
+['event-modal','view-modal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.add('hidden');});
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeEventModal();closeViewModal();}
+});
+</script>
+</body>
+</html>

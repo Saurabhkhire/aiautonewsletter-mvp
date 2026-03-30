@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manage Data — Frontier Tower</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-gray-800">
+
+<header class="bg-gray-900 text-white px-6 py-4 flex items-center justify-between shadow-md">
+  <div>
+    <h1 class="text-lg font-bold">Frontier Tower</h1>
+    <p class="text-gray-400 text-xs mt-0.5">Data Manager</p>
+  </div>
+  <a href="/" class="text-xs bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded transition">← Back to App</a>
+</header>
+
+<main class="max-w-2xl mx-auto px-4 py-10 space-y-5">
+
+  <!-- Summary -->
+  <div class="bg-white border border-gray-200 rounded-xl p-5">
+    <h2 class="font-semibold text-gray-900 mb-4">Storage Summary</h2>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="bg-gray-50 rounded-lg p-3 text-center">
+        <div id="count-pending" class="text-2xl font-bold text-gray-900">—</div>
+        <div class="text-xs text-gray-500 mt-1">Pending Events</div>
+      </div>
+      <div class="bg-gray-50 rounded-lg p-3 text-center">
+        <div id="count-processed" class="text-2xl font-bold text-gray-900">—</div>
+        <div class="text-xs text-gray-500 mt-1">Processed Events</div>
+      </div>
+      <div class="bg-gray-50 rounded-lg p-3 text-center">
+        <div id="count-newsletters" class="text-2xl font-bold text-gray-900">—</div>
+        <div class="text-xs text-gray-500 mt-1">Newsletters</div>
+      </div>
+      <div class="bg-gray-50 rounded-lg p-3 text-center">
+        <div id="data-location" class="text-sm font-mono font-bold text-gray-600">data/</div>
+        <div class="text-xs text-gray-500 mt-1">Storage Location</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Events -->
+  <div class="bg-white border border-gray-200 rounded-xl p-5">
+    <h2 class="font-semibold text-gray-900 mb-3">Events</h2>
+    <div id="events-list" class="space-y-2 mb-4 max-h-60 overflow-y-auto"></div>
+    <div class="flex gap-2 flex-wrap">
+      <button onclick="deleteProcessed()" class="text-sm border border-gray-300 hover:bg-gray-50 px-4 py-2 rounded-lg transition text-gray-700">
+        Clear Processed Events
+      </button>
+      <button onclick="deleteAllEvents()" class="text-sm border border-red-200 text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg transition">
+        Delete All Events
+      </button>
+    </div>
+  </div>
+
+  <!-- Newsletters -->
+  <div class="bg-white border border-gray-200 rounded-xl p-5">
+    <h2 class="font-semibold text-gray-900 mb-3">Newsletters</h2>
+    <div id="newsletters-list" class="space-y-2 mb-4 max-h-60 overflow-y-auto"></div>
+    <button onclick="deleteAllNewsletters()" class="text-sm border border-red-200 text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg transition">
+      Delete All Newsletters
+    </button>
+  </div>
+
+  <!-- Danger zone -->
+  <div class="bg-white border border-red-200 rounded-xl p-5">
+    <h2 class="font-semibold text-red-700 mb-1">Danger Zone</h2>
+    <p class="text-xs text-gray-500 mb-4">Permanently deletes all data files. Cannot be undone.</p>
+    <button onclick="clearEverything()" class="text-sm bg-red-600 hover:bg-red-700 text-white px-5 py-2 rounded-lg transition">
+      Clear All Data
+    </button>
+  </div>
+
+  <div id="notice" class="hidden text-sm text-center py-2 rounded-lg"></div>
+
+</main>
+
+<script>
+let events = [], newsletters = [];
+
+function showNotice(msg, ok = true) {
+  const el = document.getElementById('notice');
+  el.textContent = msg;
+  el.className = `text-sm text-center py-2 rounded-lg ${ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+async function load() {
+  try {
+    [events, newsletters] = await Promise.all([
+      fetch('/api/events').then(r => r.json()),
+      fetch('/api/newsletters').then(r => r.json())
+    ]);
+    render();
+  } catch {
+    showNotice('Cannot reach server. Make sure npm start is running.', false);
+  }
+}
+
+function render() {
+  const pending = events.filter(e => !e.processed);
+  const processed = events.filter(e => e.processed);
+
+  document.getElementById('count-pending').textContent = pending.length;
+  document.getElementById('count-processed').textContent = processed.length;
+  document.getElementById('count-newsletters').textContent = newsletters.length;
+
+  const eList = document.getElementById('events-list');
+  if (!events.length) {
+    eList.innerHTML = '<p class="text-xs text-gray-400">No events stored.</p>';
+  } else {
+    eList.innerHTML = events.map(ev => `
+      <div class="flex items-center justify-between border border-gray-100 rounded-lg px-3 py-2">
+        <div class="min-w-0">
+          <span class="text-sm font-medium text-gray-800 truncate block">${esc(ev.name || 'Untitled')}</span>
+          <span class="text-xs text-gray-400">${esc(ev.datetime || '')}
+            ${ev.processed ? '<span class="ml-2 text-green-600">processed</span>' : '<span class="ml-2 text-amber-600">pending</span>'}
+          </span>
+        </div>
+        <button onclick="deleteEvent(${ev.id})" class="text-xs text-red-500 hover:text-red-700 ml-3 shrink-0">Delete</button>
+      </div>
+    `).join('');
+  }
+
+  const nList = document.getElementById('newsletters-list');
+  if (!newsletters.length) {
+    nList.innerHTML = '<p class="text-xs text-gray-400">No newsletters generated yet.</p>';
+  } else {
+    nList.innerHTML = newsletters.map(n => `
+      <div class="flex items-center justify-between border border-gray-100 rounded-lg px-3 py-2">
+        <div>
+          <span class="text-sm font-medium text-gray-800">${esc(n.monthYear)}</span>
+          <span class="text-xs text-gray-400 ml-2">${n.eventCount} events · ${new Date(n.generatedAt).toLocaleDateString()}</span>
+        </div>
+        <div class="flex gap-2 ml-3 shrink-0">
+          <button onclick="exportNewsletter(${n.id})" class="text-xs text-blue-600 hover:text-blue-800">Export</button>
+          <button onclick="deleteNewsletter(${n.id})" class="text-xs text-red-500 hover:text-red-700">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+async function deleteEvent(id) {
+  if (!confirm('Delete this event?')) return;
+  await fetch(`/api/events/${id}`, { method: 'DELETE' });
+  showNotice('Event deleted.');
+  await load();
+}
+
+async function deleteProcessed() {
+  if (!confirm('Delete all processed events?')) return;
+  await fetch('/api/events?scope=processed', { method: 'DELETE' });
+  showNotice('Processed events cleared.');
+  await load();
+}
+
+async function deleteAllEvents() {
+  if (!confirm('Delete ALL events (pending and processed)?')) return;
+  await fetch('/api/events?scope=all', { method: 'DELETE' });
+  showNotice('All events deleted.');
+  await load();
+}
+
+async function deleteNewsletter(id) {
+  if (!confirm('Delete this newsletter?')) return;
+  await fetch(`/api/newsletters/${id}`, { method: 'DELETE' });
+  showNotice('Newsletter deleted.');
+  await load();
+}
+
+async function deleteAllNewsletters() {
+  if (!confirm('Delete ALL newsletters?')) return;
+  await fetch('/api/newsletters', { method: 'DELETE' });
+  showNotice('All newsletters deleted.');
+  await load();
+}
+
+async function clearEverything() {
+  if (!confirm('Delete ALL events and newsletters? This cannot be undone.')) return;
+  await Promise.all([
+    fetch('/api/events?scope=all', { method: 'DELETE' }),
+    fetch('/api/newsletters', { method: 'DELETE' })
+  ]);
+  showNotice('All data cleared.');
+  await load();
+}
+
+function exportNewsletter(id) {
+  const n = newsletters.find(x => x.id === id);
+  if (!n) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([n.content], { type: 'text/plain' }));
+  a.download = `FrontierTower_${n.monthYear.replace(/\s/g,'_')}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+load();
+</script>
+</body>
+</html>
